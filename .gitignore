@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src-tauri/target/
+.DS_Store
+gif/
+
+# certs autoassinados dos clusters Kafka de teste (gerados por scripts/kafka-test/up.sh)
+scripts/kafka-test/.certs/

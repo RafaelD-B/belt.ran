@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+  <linearGradient id="msgrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#FF6B6B"/><stop offset="55%" stop-color="#FF8A4C"/><stop offset="100%" stop-color="#FFC24B"/>
+  </linearGradient>
+  <filter id="msglow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="3.5" result="blur"/>
+    <feMerge>
+      <feMergeNode in="blur"/>
+      <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+  </filter>
+</defs>
+<g fill="none" stroke="url(#msgrad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#msglow)">
+  <ellipse cx="128" cy="64" rx="60" ry="22"/>
+  <path d="M68 64 V192"/>
+  <path d="M188 64 V192"/>
+  <path d="M68 192 A60 22 0 0 0 188 192"/>
+  <path d="M68 106 A60 22 0 0 0 188 106"/>
+  <path d="M68 149 A60 22 0 0 0 188 149"/>
+</g>
+</svg>

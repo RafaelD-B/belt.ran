@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+  <linearGradient id="chgrad" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="198">
+    <stop offset="0%" stop-color="#FFE14C"/><stop offset="100%" stop-color="#FFB020"/>
+  </linearGradient>
+  <filter id="chglow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="3.5" result="blur"/>
+    <feMerge>
+      <feMergeNode in="blur"/>
+      <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+  </filter>
+</defs>
+<g fill="none" stroke="url(#chgrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" filter="url(#chglow)">
+  <path d="M56 58 V198"/>
+  <path d="M94 58 V198"/>
+  <path d="M132 58 V198"/>
+  <path d="M170 58 V198"/>
+  <path d="M208 108 V150"/>
+</g>
+</svg>

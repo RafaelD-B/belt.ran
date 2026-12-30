@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+  <linearGradient id="kafkagrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#7FD8FF"/><stop offset="100%" stop-color="#2b7de0"/>
+  </linearGradient>
+  <filter id="kafkaglow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="3" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<g filter="url(#kafkaglow)" stroke="url(#kafkagrad)" stroke-width="12" stroke-linecap="round" fill="url(#kafkagrad)">
+  <!-- espinha + três nós conectados (marca do Kafka estilizada) -->
+  <line x1="112" y1="70" x2="112" y2="186" fill="none"/>
+  <line x1="112" y1="128" x2="176" y2="72" fill="none"/>
+  <line x1="112" y1="128" x2="176" y2="184" fill="none"/>
+  <circle cx="112" cy="58" r="18"/>
+  <circle cx="112" cy="198" r="18"/>
+  <circle cx="186" cy="64" r="18"/>
+  <circle cx="186" cy="192" r="18"/>
+</g>
+</svg>

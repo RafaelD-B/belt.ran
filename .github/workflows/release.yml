@@ -1,0 +1,186 @@
+name: Release
+
+# Dispara ao empurrar uma tag de versão, ex.: git tag v0.1.0 && git push --tags
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest # Apple Silicon
+            args: "--target aarch64-apple-darwin"
+          - platform: windows-latest
+            args: ""
+          # Linux x86_64: gera .AppImage (se atualiza sozinho), .deb e .rpm. ubuntu-22.04 (e não -latest) de
+          # propósito: o AppImage herda a glibc/WebKitGTK do runner, e o mais antigo roda em mais distros.
+          - platform: ubuntu-22.04
+            args: ""
+            # 1º release com Linux: se esta perna falhar, NÃO derruba o release do macOS/Windows (o job
+            # `publicar-distribuicao` depende de todas as pernas que não são `continue-on-error`).
+            # Depois de um release Linux bom e conferido, remova esta linha.
+            experimental: true
+          # Alvo desativado para poupar minutos de Actions — reative quando quiser:
+          # - platform: macos-latest # Intel
+          #   args: "--target x86_64-apple-darwin"
+
+    runs-on: ${{ matrix.platform }}
+    continue-on-error: ${{ matrix.experimental == true }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ contains(matrix.args, 'aarch64') && 'aarch64-apple-darwin' || contains(matrix.args, 'x86_64') && 'x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Dependências de sistema (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev file
+
+      - name: Instalar dependências do frontend
+        run: npm ci
+
+      # Notarização (macOS): o notarytool autentica com a chave da App Store Connect
+      # API (.p8), que precisa existir como ARQUIVO — materializa o secret no runner.
+      - name: Chave da App Store Connect API (macOS)
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${{ secrets.APPLE_API_KEY }}.p8"
+          printf '%s' "$APPLE_API_PRIVATE_KEY" > "$KEY_PATH"
+          echo "APPLE_API_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Assinatura do AUTO-UPDATE (obrigatória p/ o updater validar o download).
+          # Adicione estes secrets no repo (Settings → Secrets → Actions):
+          #   TAURI_SIGNING_PRIVATE_KEY          = conteúdo de ~/.tauri/beltran-updater.key
+          #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD = senha escolhida ao gerar a chave
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Assinatura Apple (Developer ID) + notarização. O bundler do Tauri importa o
+          # certificado num keychain temporário, assina com Hardened Runtime, envia ao
+          # notarytool e grampeia o ticket. Secrets:
+          #   APPLE_CERTIFICATE          = .p12 do "Developer ID Application" em base64
+          #   APPLE_CERTIFICATE_PASSWORD = senha definida ao exportar o .p12
+          #   APPLE_SIGNING_IDENTITY     = "Developer ID Application: Nome (TEAMID)"
+          #   APPLE_API_ISSUER / APPLE_API_KEY = Issuer ID / Key ID da App Store Connect API
+          #   APPLE_API_PRIVATE_KEY      = conteúdo do AuthKey_<KEYID>.p8 (vira arquivo acima)
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "belt.ran ${{ github.ref_name }}"
+          releaseBody: "Baixe o instalador da sua plataforma abaixo. macOS: abra o .dmg e arraste para Applications. Linux: AppImage (chmod +x e execute; se atualiza sozinho), ou .deb/.rpm."
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+
+      # O Tauri notariza só o .app (que vai grampeado dentro do .dmg); o .dmg em si
+      # sai assinado mas não notarizado. Notariza + grampeia o .dmg e substitui o
+      # asset da release, para o Gatekeeper aceitar também o contêiner baixado.
+      - name: Notarizar o .dmg (macOS)
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          for dmg in src-tauri/target/*/release/bundle/dmg/*.dmg; do
+            xcrun notarytool submit "$dmg" --wait \
+              --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER"
+            xcrun stapler staple "$dmg"
+            gh release upload "${{ github.ref_name }}" "$dmg" --clobber
+          done
+
+  # Espelha a release (instaladores + latest.json) no repositório PÚBLICO de
+  # distribuição, para o auto-update e o site de download funcionarem sem depender
+  # do repositório do código.
+  publicar-distribuicao:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      DIST_REPO: RafaelD-B/belt.ran-dist
+    steps:
+      - name: Checkout (para os avisos de licença)
+        uses: actions/checkout@v4
+
+      - name: Baixar os assets da release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist-assets
+          gh release download "${{ github.ref_name }}" \
+            --repo "${{ github.repository }}" --dir dist-assets
+
+      - name: Incluir avisos de licença de terceiros na distribuição
+        run: |
+          # Licenças MIT/BSD/OFL exigem que o aviso acompanhe o binário distribuído.
+          cp THIRD-PARTY-NOTICES.md LICENSES-FULL.md LICENSE dist-assets/
+
+      - name: Reescrever as URLs do latest.json para o repo público
+        run: |
+          cd dist-assets
+          # o updater baixa dos links de DENTRO do latest.json; precisam apontar
+          # para o repo público de distribuição, o endereço fixo do updater.
+          sed -i "s#/${{ github.repository }}/releases/download#/${DIST_REPO}/releases/download#g" latest.json
+
+      - name: Criar cópias com nome estável (para o site de download)
+        run: |
+          cd dist-assets
+          for f in *.dmg;       do [ -e "$f" ] && cp "$f" belt.ran-macos.dmg; done
+          for f in *-setup.exe; do [ -e "$f" ] && cp "$f" belt.ran-windows-setup.exe; done
+          for f in *_en-US.msi; do [ -e "$f" ] && cp "$f" belt.ran-windows.msi; done
+          for f in *.AppImage;  do [ -e "$f" ] && cp "$f" belt.ran-linux.AppImage; done
+          for f in *.deb;       do [ -e "$f" ] && cp "$f" belt.ran-linux.deb; done
+          for f in *.rpm;       do [ -e "$f" ] && cp "$f" belt.ran-linux.rpm; done
+
+      # O instalador do Windows (e os pacotes Linux) não têm assinatura de código; o checksum permite
+      # conferir o arquivo baixado. Calculado DEPOIS das cópias de nome estável, sobre
+      # exatamente os arquivos que serão publicados (o .dmg já notarizado/grampeado).
+      - name: Gerar os checksums SHA-256 dos instaladores
+        run: |
+          cd dist-assets
+          for f in *.dmg *.exe *.msi *.AppImage *.deb *.rpm; do [ -e "$f" ] && echo "$f"; done \
+            | LC_ALL=C sort | xargs sha256sum > SHA256SUMS.txt
+          [ -s SHA256SUMS.txt ] || { echo "nenhum instalador para somar" >&2; exit 1; }
+          cat SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt   # confere o próprio arquivo gerado
+
+      - name: Publicar no repositório de distribuição
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: |
+          cd dist-assets
+          gh release create "${{ github.ref_name }}" \
+            --repo "$DIST_REPO" \
+            --title "belt.ran ${{ github.ref_name }}" \
+            --notes "Instaladores do belt.ran ${{ github.ref_name }}. Confira o download com SHA256SUMS.txt. Licença: MIT (LICENSE). Avisos de terceiros: THIRD-PARTY-NOTICES.md / LICENSES-FULL.md." \
+            ./* \
+          || gh release upload "${{ github.ref_name }}" \
+            --repo "$DIST_REPO" ./* --clobber
