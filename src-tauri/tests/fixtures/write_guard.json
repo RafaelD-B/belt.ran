@@ -1,0 +1,347 @@
+{
+  "_comment": "Vetores da guarda de escrita, lidos pelo cargo test (src-tauri/src/agent/guard.rs) E pelo vitest (src/writeguard.test.ts) — mantêm o porte Rust e as guardas do front iguais. rust_only = só o agente (Rust) aplica; o front ainda não tem guarda equivalente (hoje: grant/revoke do Kafka).",
+  "cases": [
+    {
+      "driver": "postgres",
+      "text": "SELECT * FROM users",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "select 1; select 2",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "INSERT INTO t VALUES (1)",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "select 1;\nupdate t set a = 1",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "-- delete from t\nselect 1",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "/* drop table t */ select 1",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "select 'a; delete from t'",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "  TRUNCATE t",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "create table x (id int)",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "WITH x AS (SELECT 1) SELECT * FROM x",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "vacuum analyze t",
+      "write": true
+    },
+    {
+      "driver": "mysql",
+      "text": "replace into t values (1)",
+      "write": true
+    },
+    {
+      "driver": "mysql",
+      "text": "show tables",
+      "write": false
+    },
+    {
+      "driver": "sqlite",
+      "text": "alter table t add column c int",
+      "write": true
+    },
+    {
+      "driver": "sqlserver",
+      "text": "merge into t using s on 1=1 when matched then delete;",
+      "write": true
+    },
+    {
+      "driver": "clickhouse",
+      "text": "SELECT count() FROM events",
+      "write": false
+    },
+    {
+      "driver": "doris",
+      "text": "drop table t",
+      "write": true
+    },
+    {
+      "driver": "dynamodb",
+      "text": "scan Orders limit 10",
+      "write": false
+    },
+    {
+      "driver": "dynamodb",
+      "text": "tables",
+      "write": false
+    },
+    {
+      "driver": "dynamodb",
+      "text": "DELETE FROM \"Orders\" WHERE id = '1'",
+      "write": true
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.users.find({})",
+      "write": false
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.users.aggregate([{ $match: {} }])",
+      "write": false
+    },
+    {
+      "driver": "mongodb",
+      "text": "use app;\ndb.users.insertOne({ a: 1 })",
+      "write": true
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.users.deleteMany({})",
+      "write": true
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.users.UPDATEMANY ({}, { $set: { a: 1 } })",
+      "write": true
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.users.countDocuments({})",
+      "write": false
+    },
+    {
+      "driver": "kafka",
+      "text": "topics",
+      "write": false
+    },
+    {
+      "driver": "kafka",
+      "text": "consume orders from earliest limit 10",
+      "write": false
+    },
+    {
+      "driver": "kafka",
+      "text": "  produce orders value {\"a\":1}",
+      "write": true
+    },
+    {
+      "driver": "kafka",
+      "text": "grant User:bob read topic orders",
+      "write": true,
+      "rust_only": true
+    },
+    {
+      "driver": "kafka",
+      "text": "revoke User:bob read topic orders",
+      "write": true,
+      "rust_only": true
+    },
+    {
+      "driver": "mcp",
+      "text": "tools",
+      "write": false
+    },
+    {
+      "driver": "mcp",
+      "text": "read file:///tmp/a.txt",
+      "write": false
+    },
+    {
+      "driver": "mcp",
+      "text": "call read_file { path: \"/tmp\" }",
+      "write": false
+    },
+    {
+      "driver": "mcp",
+      "text": "call write_file { path: \"/tmp/a\" }",
+      "write": true
+    },
+    {
+      "driver": "mcp",
+      "text": "delete_branch { name: \"x\" }",
+      "write": true
+    },
+    {
+      "driver": "redis",
+      "text": "GET user:1",
+      "write": false
+    },
+    {
+      "driver": "redis",
+      "text": "view user:1",
+      "write": false
+    },
+    {
+      "driver": "redis",
+      "text": "keys user:*",
+      "write": false
+    },
+    {
+      "driver": "redis",
+      "text": "HGETALL h\nTTL k",
+      "write": false
+    },
+    {
+      "driver": "redis",
+      "text": "CONFIG GET maxmemory",
+      "write": false
+    },
+    {
+      "driver": "redis",
+      "text": "SET k v",
+      "write": true
+    },
+    {
+      "driver": "redis",
+      "text": "GET a\nDEL a",
+      "write": true
+    },
+    {
+      "driver": "redis",
+      "text": "FLUSHALL",
+      "write": true
+    },
+    {
+      "driver": "redis",
+      "text": "CONFIG SET maxmemory 1gb",
+      "write": true
+    },
+    {
+      "driver": "redis",
+      "text": "SOMEUNKNOWNCMD x",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "WITH d AS (DELETE FROM t RETURNING *) SELECT * FROM d",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "SELECT * INTO t2 FROM t",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "SELECT replace(name, 'a', 'b') FROM t",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "SELECT 'delete from x' AS s",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "SET default_transaction_read_only = off",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "BEGIN READ WRITE",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "RESET ALL",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "DISCARD ALL",
+      "write": true
+    },
+    {
+      "driver": "postgres",
+      "text": "SET search_path = app",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "SELECT id FROM users WHERE updated_at > now() - interval '1 day'",
+      "write": false
+    },
+    {
+      "driver": "postgres",
+      "text": "UPDATE \"my table\" SET a = 1",
+      "write": true
+    },
+    {
+      "driver": "mysql",
+      "text": "SELECT * FROM t INTO OUTFILE '/tmp/x'",
+      "write": true
+    },
+    {
+      "driver": "mysql",
+      "text": "SET SESSION TRANSACTION READ WRITE",
+      "write": true
+    },
+    {
+      "driver": "mysql",
+      "text": "SELECT TRUNCATE(1.23, 1)",
+      "write": false
+    },
+    {
+      "driver": "mysql",
+      "text": "select a, b into @x, @y from t",
+      "write": false
+    },
+    {
+      "driver": "sqlserver",
+      "text": "EXEC sp_who",
+      "write": true
+    },
+    {
+      "driver": "sqlserver",
+      "text": "SELECT a INTO #tmp FROM t",
+      "write": true
+    },
+    {
+      "driver": "sqlite",
+      "text": "PRAGMA query_only = OFF",
+      "write": true
+    },
+    {
+      "driver": "sqlite",
+      "text": "WITH d AS (SELECT 1) DELETE FROM t",
+      "write": true
+    },
+    {
+      "driver": "clickhouse",
+      "text": "SET readonly = 0",
+      "write": true
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.orders.aggregate([{ $match: {} }, { $out: 'orders_copy' }])",
+      "write": true
+    },
+    {
+      "driver": "mongodb",
+      "text": "db.orders.aggregate([{ $merge: { into: 'x' } }])",
+      "write": true
+    }
+  ]
+}

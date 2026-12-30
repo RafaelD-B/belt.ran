@@ -1,0 +1,10 @@
+# Configuração de cluster dos Redpanda de TESTE com SASL + autorização (ACLs).
+# Usada por scripts/kafka-test/up.sh — os testes de src-tauri/tests/kafka_driver.rs
+# autenticam como admin/admin-secret (superusuário).
+enable_sasl: true
+kafka_enable_authorization: true
+superusers:
+  - admin
+sasl_mechanisms:
+  - SCRAM
+  - PLAIN

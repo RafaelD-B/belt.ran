@@ -1,0 +1,79 @@
+[package]
+name = "beltran"
+version = "0.30.0"
+description = "belt.ran — cliente de banco de dados nativo e servidor MCP seguro para agentes de IA"
+authors = ["Rafael Duarte Beltran <149246265+RafaelD-B@users.noreply.github.com>"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+name = "beltran_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: ao mesclar configs de outros apps (MCP), não reordenar as chaves.
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["full"] }
+tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
+mysql_async = { version = "0.36", default-features = false, features = ["default-rustls-ring"] }
+async-trait = "0.1"
+thiserror = "2"
+futures = "0.3"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+rusqlite = { version = "0.32", features = ["bundled", "column_decltype"] }
+tauri-plugin-dialog = "2.7.1"
+# Auto-update: rustls-tls para não puxar openssl/native-tls (padrão portável).
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+tauri-plugin-process = "2"
+tauri-plugin-notification = "2"
+tokio-postgres-rustls = "0.13"
+# ring como provider: compila sem NASM (Windows) nem cmake extra — portável.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "0.8"
+# SQL Server (TDS) — driver puro em Rust; rustls próprio (0.21), convive com o 0.23.
+tiberius = { version = "0.12", default-features = false, features = ["tds73", "rustls", "chrono"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+chrono = "0.4"
+# ClickHouse via HTTP (interface nativa /?query=… FORMAT JSONCompact).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+# MongoDB (driver oficial async). rustls para não puxar openssl (portável).
+mongodb = { version = "3", default-features = false, features = ["rustls-tls", "compat-3-3-0", "bson-2", "dns-resolver"] }
+# json5: filtros/pipelines no estilo mongosh (chaves sem aspas, aspas simples).
+json5 = "0.4"
+# transport-tls: SASL_SSL/TLS do Kafka de nuvem (Confluent/MSK/Aiven).
+rskafka = { version = "0.6.0", features = ["transport-tls"] }
+apache-avro = "0.21.0"
+# SASL SCRAM (admin protocol do Kafka na mão): PBKDF2 + HMAC-SHA-256/512.
+sha2 = "0.10"
+hmac = "0.12"
+# Licença: verificação Ed25519 offline (ring já vinha transitivo pelo rustls).
+ring = "0.17"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+rand = "0.8"
+# Biblioteca em pasta: «remover» manda para a Lixeira do sistema (recuperável).
+trash = "5"
+# Pasta de config do SO fora da janela (subcomando `beltran mcp` acha o profiles.json).
+dirs = "6"
+# Guarda de escrita do agente (agent/guard.rs) — já vinha transitivo no lock.
+regex = "1"
+# TLS do admin protocol (mesmo rustls 0.23 do rskafka).
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tauri-plugin-window-state = "2"
+
+# Keychain do SO por plataforma (o cofre nativo de cada uma).
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }

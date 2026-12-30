@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "belt.ran",
+  "version": "0.30.0",
+  "identifier": "com.beltran.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "belt.ran",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1000,
+        "minHeight": 640
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Rafael Duarte Beltran",
+    "category": "DeveloperTool",
+    "shortDescription": "Multi-engine database client and secure MCP server for AI agents",
+    "longDescription": "belt.ran is a native, lightweight database client for PostgreSQL, MySQL, SQL Server, ClickHouse and more, with one connection per tab and real cancellation. It is also a secure MCP server: AI agents get purpose-built gates with their own credentials, read-only by default.",
+    "copyright": "Copyright © 2026 Rafael Duarte Beltran. Licença MIT.",
+    "licenseFile": "../LICENSE",
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/RafaelD-B/belt.ran-dist/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI4RTFFMjNEMDJCMzU1MTcKUldRWFZiTUNQZUxodUpwdnp5NWlnclI1OHkrNzBob2s1RE5Ici9WWnlSRVQ0L0ZXK016Njd5S3gK"
+    }
+  }
+}

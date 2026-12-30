@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+
+<defs>
+  <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#009acc"/><stop offset="55%" stop-color="#002acc"/><stop offset="100%" stop-color="#6500cc"/>
+  </linearGradient>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="3.5" result="blur"/>
+    <feMerge>
+      <feMergeNode in="blur"/>
+      <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+  </filter>
+</defs>
+
+<g fill="none" stroke="url(#grad)" stroke-width="10.8" stroke-linecap="round" stroke-linejoin="round">
+
+  <path d="M78 77c13-26 39-38 68-31 30 7 49 32 49 63 0 19-6 36-18 49"/>
+  <path d="M91 82c-18 5-29 18-29 35 0 19 13 33 33 35"/>
+  <path d="M165 81c18 5 29 18 29 35 0 13-6 24-17 30"/>
+  <path d="M99 97c7-10 18-15 31-15 18 0 32 10 38 27"/>
+  <path d="M103 116c0 30 10 52 28 64 10 7 18 3 18-8v-25"/>
+  <path d="M149 147c0 23-4 42-18 52-9 7-19 4-19-8v-16"/>
+  <path d="M145 112c12 8 19 21 19 37v27c0 10 8 18 18 18 9 0 16-6 18-14"/>
+  <path d="M184 180c-8 3-18 1-24-5"/>
+  <circle cx="116" cy="112" r="3.5" fill="url(#grad)" stroke="none"/>
+  <circle cx="151" cy="112" r="3.5" fill="url(#grad)" stroke="none"/>
+
+</g>
+</svg>

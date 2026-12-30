@@ -1,0 +1,151 @@
+# Clusters de alta disponibilidade para testar a Topologia do modo DBA (belt.ran).
+# Suba com scripts/ha-test/up.sh (que também forma os clusters); não use `docker compose up` direto.
+#
+#   perfil mysql      InnoDB Cluster (Group Replication + metadados), 3 nós → 127.0.0.1:23306/23307/23308
+#   perfil router     MySQL Router registrado no cluster (só para a Topologia; sobe depois do cluster)
+#   perfil patroni    Patroni + etcd, PostgreSQL 16, 3 nós                  → 127.0.0.1:25441/25442/25443, REST 28008/28009/28010
+#                     e um 2º cluster «beltran-pg2», 2 nós                  → 127.0.0.1:25444/25445, REST 28011/28012
+#   perfil sqlserver  SQL Server 2022 Always On (CLUSTER_TYPE=NONE), 2 nós → 127.0.0.1:21433/21434
+name: beltran-ha
+
+x-mysql: &mysql
+  image: mysql:8.4
+  profiles: [mysql]
+  environment:
+    MYSQL_ROOT_PASSWORD: beltran
+    MYSQL_ROOT_HOST: "%"
+  healthcheck:
+    test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pbeltran"]
+    interval: 3s
+    retries: 60
+
+services:
+  mysql1:
+    <<: *mysql
+    hostname: mysql1
+    ports: ["23306:3306"]
+    command:
+      - --server-id=1
+      - --report-host=mysql1
+      - --loose-group-replication-local-address=mysql1:33061
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --plugin-load-add=group_replication.so
+      - --loose-group-replication-group-name=8a94f357-aab4-11df-86ab-c80aa9429562
+      - --loose-group-replication-start-on-boot=OFF
+      - "--loose-group-replication-group-seeds=mysql1:33061,mysql2:33061,mysql3:33061"
+      - --loose-group-replication-recovery-get-public-key=ON
+  mysql2:
+    <<: *mysql
+    hostname: mysql2
+    ports: ["23307:3306"]
+    command:
+      - --server-id=2
+      - --report-host=mysql2
+      - --loose-group-replication-local-address=mysql2:33061
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --plugin-load-add=group_replication.so
+      - --loose-group-replication-group-name=8a94f357-aab4-11df-86ab-c80aa9429562
+      - --loose-group-replication-start-on-boot=OFF
+      - "--loose-group-replication-group-seeds=mysql1:33061,mysql2:33061,mysql3:33061"
+      - --loose-group-replication-recovery-get-public-key=ON
+  mysql3:
+    <<: *mysql
+    hostname: mysql3
+    ports: ["23308:3306"]
+    command:
+      - --server-id=3
+      - --report-host=mysql3
+      - --loose-group-replication-local-address=mysql3:33061
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --plugin-load-add=group_replication.so
+      - --loose-group-replication-group-name=8a94f357-aab4-11df-86ab-c80aa9429562
+      - --loose-group-replication-start-on-boot=OFF
+      - "--loose-group-replication-group-seeds=mysql1:33061,mysql2:33061,mysql3:33061"
+      - --loose-group-replication-recovery-get-public-key=ON
+
+  # Só o Docker Hub tem imagem do Router fácil de baixar, e ela parou na 8.0: registra no
+  # cluster (aparece na Topologia), mas não roteia escrita para o servidor 8.4. Sem portas.
+  router:
+    image: mysql/mysql-router:8.0
+    profiles: [router]
+    hostname: router1
+    environment:
+      MYSQL_HOST: mysql1
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: beltran
+      MYSQL_INNODB_CLUSTER_MEMBERS: "3"
+
+  etcd:
+    image: gcr.io/etcd-development/etcd:v3.5.17
+    profiles: [patroni]
+    hostname: etcd
+    volumes: ["etcd-data:/etcd-data"]
+    command: [/usr/local/bin/etcd, --name=etcd, --data-dir=/etcd-data, --listen-client-urls=http://0.0.0.0:2379,
+      --advertise-client-urls=http://etcd:2379, --enable-v2=false]
+  pg1: &pg
+    build: ./patroni
+    image: beltran-ha-patroni:16
+    profiles: [patroni]
+    hostname: pg1
+    depends_on: [etcd]
+    environment: { PATRONI_NAME: pg1 }
+    volumes: ["pg1-data:/var/lib/postgresql/data"]
+    ports: ["25441:5432", "28008:8008"]
+  pg2:
+    <<: *pg
+    hostname: pg2
+    environment: { PATRONI_NAME: pg2 }
+    volumes: ["pg2-data:/var/lib/postgresql/data"]
+    ports: ["25442:5432", "28009:8008"]
+  pg3:
+    <<: *pg
+    hostname: pg3
+    environment: { PATRONI_NAME: pg3 }
+    volumes: ["pg3-data:/var/lib/postgresql/data"]
+    ports: ["25443:5432", "28010:8008"]
+  # Segundo cluster Patroni (mesmo etcd, outro scope): 2 nós, para o painel «Clusters» ter mais de um.
+  pg4:
+    <<: *pg
+    hostname: pg4
+    environment: { PATRONI_NAME: pg4, PATRONI_SCOPE: beltran-pg2 }
+    volumes: ["pg4-data:/var/lib/postgresql/data"]
+    ports: ["25444:5432", "28011:8008"]
+  pg5:
+    <<: *pg
+    hostname: pg5
+    environment: { PATRONI_NAME: pg5, PATRONI_SCOPE: beltran-pg2 }
+    volumes: ["pg5-data:/var/lib/postgresql/data"]
+    ports: ["25445:5432", "28012:8008"]
+
+  sql1: &mssql
+    # Só existe imagem amd64: no Mac com Apple Silicon roda pelo Rosetta do Docker Desktop.
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    profiles: [sqlserver]
+    hostname: sql1
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Beltran#2026"
+      MSSQL_ENABLE_HADR: "1"
+      MSSQL_AGENT_ENABLED: "true"
+    volumes: ["ag-certs:/certs"]
+    ports: ["21433:1433"]
+  sql2:
+    <<: *mssql
+    hostname: sql2
+    ports: ["21434:1433"]
+
+# Dados do etcd e dos nós em volumes: recriar um container (ex.: mudou a porta) não pode deixar o
+# etcd lembrando de um cluster cujos dados sumiram (todos ficariam em «waiting for leader to bootstrap»).
+volumes:
+  ag-certs:
+  etcd-data:
+  pg1-data:
+  pg2-data:
+  pg3-data:
+  pg4-data:
+  pg5-data:
