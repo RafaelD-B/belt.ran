@@ -13,6 +13,9 @@ Todas as mudanças relevantes do belt.ran. Formato baseado em
 - **«database is locked» na primeira abertura:** o banco interno podia falhar quando o app e o servidor MCP o criavam ao mesmo
   tempo. A troca para WAL agora espera a outra conexão terminar.
 
+### Segurança
+- Dependências atualizadas para versões com correções de segurança, entre elas TLS (`rustls` 0.23), SQLite e Vite.
+
 ## [0.30.0] — 2026-12-05
 
 ### Adicionado
