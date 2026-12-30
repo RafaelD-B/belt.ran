@@ -28,7 +28,7 @@ thiserror = "2"
 futures = "0.3"
 uuid = { version = "1", features = ["v4"] }
 base64 = "0.22"
-rusqlite = { version = "0.32", features = ["bundled", "column_decltype"] }
+rusqlite = { version = "0.44", features = ["bundled", "column_decltype"] }
 tauri-plugin-dialog = "2.7.1"
 # Auto-update: rustls-tls para não puxar openssl/native-tls (padrão portável).
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }

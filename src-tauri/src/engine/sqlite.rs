@@ -117,7 +117,6 @@ impl DbSession for SqliteSession {
             // Tipo declarado na tabela (vazio em expressões: o front infere pelos valores).
             let columns: Vec<ColumnInfo> = stmt
                 .columns()
-                .iter()
                 .map(|c| ColumnInfo {
                     name: c.name().to_string(),
                     type_name: c.decl_type().unwrap_or("").to_lowercase(),
